@@ -253,3 +253,69 @@ class MainActivity : AppCompatActivity() {
             tclScroll.visibility = View.GONE
             geantScroll.visibility = View.VISIBLE
             setPillColor(tabGeant, "#1E88E5", "#FFFFFF", 30f)
+                        setPillColor(tabTcl, "#252930", "#9EA7B3", 30f)
+        }
+
+        setContentView(root)
+    }
+
+    private fun pillBtn(label: String, bgHex: String, txtHex: String, w: Int, h: Int, radius: Float, weight: Float): TextView {
+        return TextView(this).apply {
+            text = label
+            gravity = Gravity.CENTER
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setPillColor(this, bgHex, txtHex, radius)
+            layoutParams = LinearLayout.LayoutParams(w, h, weight).apply { setMargins(8, 4, 8, 4) }
+        }
+    }
+
+    private fun setPillColor(tv: TextView, bgHex: String, txtHex: String, radius: Float) {
+        tv.setTextColor(Color.parseColor(txtHex))
+        tv.background = GradientDrawable().apply {
+            setColor(Color.parseColor(bgHex))
+            cornerRadius = radius
+        }
+    }
+
+    private fun tclRound(label: String, key: String, bgHex: String, txtHex: String, size: Int): TextView {
+        return pillBtn(label, bgHex, txtHex, size, size, size / 2f, 0f).apply {
+            textSize = 18f
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                ir.sendTcl(key)
+            }
+        }
+    }
+
+    private fun tclPill(label: String, key: String, bgHex: String, txtHex: String, w: Int, h: Int, r: Float): TextView {
+        return pillBtn(label, bgHex, txtHex, w, h, r, 0f).apply {
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                ir.sendTcl(key)
+            }
+        }
+    }
+
+    private fun gPill(label: String, key: String, bgHex: String, txtHex: String, w: Int, h: Int, r: Float): TextView {
+        return pillBtn(label, bgHex, txtHex, w, h, r, 0f).apply {
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                ir.sendGeant(geantSetIndex, key)
+            }
+        }
+    }
+
+    private fun row(vararg views: View): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            views.forEach { addView(it) }
+        }
+    }
+
+    private fun spaceH(h: Int): View = View(this).apply { layoutParams = LinearLayout.LayoutParams(10, h) }
+    private fun spaceW(w: Int): View = View(this).apply { layoutParams = LinearLayout.LayoutParams(w, 10) }
+}
+
+            
