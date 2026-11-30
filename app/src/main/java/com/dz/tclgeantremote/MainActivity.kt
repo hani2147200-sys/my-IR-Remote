@@ -232,11 +232,16 @@ class MainActivity : AppCompatActivity() {
         val grid = GridLayout(this).apply { columnCount = 3 }
         val nums = listOf("1","2","3","4","5","6","7","8","9","FAV","0","TV/R")
         val keys = listOf("1","2","3","4","5","6","7","8","9","FAV","0","TV_RADIO")
-        for (i in nums.indices) {
-            grid.addView(gPill(nums[i], keys[i], "#23272F", "#FFFFFF", 185, 100, 28f).apply {
-                (layoutParams as GridLayout.LayoutParams).setMargins(10, 10, 10, 10)
-            })
-        }
+                for (i in nums.indices) {
+            val btn = gPill(nums[i], keys[i], "#23272F", "#FFFFFF", 185, 100, 28f)
+            btn.layoutParams = GridLayout.LayoutParams().apply {
+                width = 185
+                height = 100
+                setMargins(10, 10, 10, 10)
+            }
+            grid.addView(btn)
+                }
+                
         geantBody.addView(grid)
         geantOuter.addView(geantBody)
         geantScroll.addView(geantOuter)
