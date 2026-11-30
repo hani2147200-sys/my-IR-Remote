@@ -168,11 +168,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun tclBtn(label: String, key: String, colorHex: String, w: Int, h: Int): Button {
+        private fun tclBtn(label: String, key: String, colorHex: String, w: Int, h: Int): Button {
         return createBtn(label, colorHex, w, h, 0f).apply {
             setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                IrController.TCL_CODES[key]?.let { code -> ir.sendNecHex(code) }
+                ir.sendTcl(key)
             }
         }
     }
@@ -181,10 +181,11 @@ class MainActivity : AppCompatActivity() {
         return createBtn(label, colorHex, w, h, 0f).apply {
             setOnClickListener {
                 it.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                IrController.GEANT_SETS[geantSetIndex][key]?.let { code -> ir.sendNecHex(code) }
+                ir.sendGeant(geantSetIndex, key)
             }
         }
     }
+    
 
     private fun row(vararg views: View): LinearLayout {
         return LinearLayout(this).apply {
