@@ -16,15 +16,18 @@ class IrController(private val context: Context) {
             Toast.makeText(context, "مستشعر IR غير متوفر", Toast.LENGTH_SHORT).show()
             return
         }
-        TCL_RCA_CODES[key]?.let { code24 ->
-            transmitRca(code24)
+        TCL_CMD[key]?.let { cmd ->
+            val invCmd = cmd.inv() and 0xFF
+            val codeF = (0xF shl 20) or (cmd shl 12) or (0x0 shl 8) or invCmd
+            transmitRca(codeF)
         }
     }
 
     fun sendGeant(setIndex: Int, key: String) {
         if (!hasIrEmitter()) return
         GEANT_SETS[setIndex][key]?.let { code ->
-            transmitNecWithRepeat(code)
+            transmitNec(code, false)
+            transmitNec(code, true)
         }
     }
 
@@ -43,50 +46,44 @@ class IrController(private val context: Context) {
         irManager?.transmit(38700, fullSignal.toIntArray())
     }
 
-    private fun transmitNecWithRepeat(code: Long) {
+    private fun transmitNec(code: Long, lsbFirst: Boolean) {
         val pulses = ArrayList<Int>()
         pulses.add(9000)
         pulses.add(4500)
 
-        for (i in 31 downTo 0) {
+        for (i in 0..31) {
             pulses.add(560)
-            val bit = (code shr i) and 1L
+            val bitIndex = if (lsbFirst) i else (31 - i)
+            val bit = (code shr bitIndex) and 1L
             pulses.add(if (bit == 1L) 1690 else 560)
         }
         pulses.add(560)
-        pulses.addAll(listOf(40000, 9000, 2250, 560))
         irManager?.transmit(38000, pulses.toIntArray())
     }
 
     companion object {
-        val TCL_RCA_CODES = mapOf(
-            "POWER" to 0xF2A0D5,
-            "SOURCE" to 0xF5C0A3,
-            "SETTINGS" to 0xF0E0F1,
-            "VOICE" to 0xF89076,
-            "INFO" to 0xFC303C,
-            "UP" to 0xFA6059,
-            "DOWN" to 0xFA7058,
-            "LEFT" to 0xFA9056,
-            "RIGHT" to 0xFA8057,
-            "OK" to 0xF0B0F4,
-            "BACK" to 0xFD8027,
-            "HOME" to 0xFF7008,
-            "MENU" to 0xF1C0E3,
-            "VOL_UP" to 0xFD002F,
-            "VOL_DOWN" to 0xFD102E,
-            "MUTE" to 0xF3F0C0,
-            "CH_UP" to 0xFD202D,
-            "CH_DOWN" to 0xFD302C,
-            "NETFLIX" to 0xF7208D,
-            "PRIME" to 0xF7408B,
-            "YOUTUBE" to 0xF7308C,
-            "TCL_CH" to 0xF7508A,
-            "GUARD" to 0xF76089,
-            "MEDIA" to 0xF77088
+        val TCL_CMD = mapOf(
+            "POWER" to 0x2A, "MUTE" to 0x3F, "SOURCE" to 0x5C, "SETTINGS" to 0x0E,
+            "VOICE" to 0x89, "INFO" to 0xC3, "UP" to 0xA6, "DOWN" to 0xA7,
+            "LEFT" to 0xA9, "RIGHT" to 0xA8, "OK" to 0x0B, "BACK" to 0xD8,
+            "HOME" to 0xF7, "MENU" to 0x1C, "VOL_UP" to 0xD0, "VOL_DOWN" to 0xD1,
+            "CH_UP" to 0xD2, "CH_DOWN" to 0xD3, "NETFLIX" to 0x72, "PRIME" to 0x74,
+            "YOUTUBE" to 0x73, "TCL_CH" to 0x75, "GUARD" to 0x76, "MEDIA" to 0x77
         )
 
         val GEANT_SETS: List<Map<String, Long>> = listOf(
+            // Set 1: كود Géant 2000 HD / 2500 HD الرسمي (0x01FE)
+            mapOf(
+                "POWER" to 0x01FE48B7L, "MUTE" to 0x01FE58A7L, "INFO" to 0x01FE7887L,
+                "RED" to 0x01FE807FL, "GREEN" to 0x01FE40BFL, "YELLOW" to 0x01FEC03FL, "BLUE" to 0x01FE20DFL,
+                "UP" to 0x01FE609FL, "DOWN" to 0x01FEE01FL, "LEFT" to 0x01FE10EFL, "RIGHT" to 0x01FE906FL, "OK" to 0x01FE50AFL,
+                "MENU" to 0x01FED827L, "EXIT" to 0x01FE38C7L, "VOL_UP" to 0x01FE906FL, "VOL_DOWN" to 0x01FE10EFL,
+                "CH_UP" to 0x01FE609FL, "CH_DOWN" to 0x01FEE01FL, "0" to 0x01FE00FFL, "1" to 0x01FE8877L,
+                "2" to 0x01FE48B7L, "3" to 0x01FEC837L, "4" to 0x01FE28D7L, "5" to 0x01FEA857L,
+                "6" to 0x01FE6897L, "7" to 0x01FEE817L, "8" to 0x01FE18E7L, "9" to 0x01FE9867L,
+                "FAV" to 0x01FEF00FL, "TV_RADIO" to 0x01FEB04FL
+            ),
+            // Set 2: كود Géant 2000 HD Plus / Hybrid (0x00FF)
             mapOf(
                 "POWER" to 0x00FF48B7L, "MUTE" to 0x00FF58A7L, "INFO" to 0x00FF7887L,
                 "RED" to 0x00FF807FL, "GREEN" to 0x00FF40BFL, "YELLOW" to 0x00FFC03FL, "BLUE" to 0x00FF20DFL,
@@ -97,16 +94,7 @@ class IrController(private val context: Context) {
                 "6" to 0x00FF6897L, "7" to 0x00FFE817L, "8" to 0x00FF18E7L, "9" to 0x00FF9867L,
                 "FAV" to 0x00FFF00FL, "TV_RADIO" to 0x00FFB04FL
             ),
-            mapOf(
-                "POWER" to 0x04FB18E7L, "MUTE" to 0x04FB58A7L, "INFO" to 0x04FBB04FL,
-                "RED" to 0x04FB8877L, "GREEN" to 0x04FBC837L, "YELLOW" to 0x04FB28D7L, "BLUE" to 0x04FBA857L,
-                "UP" to 0x04FB609FL, "DOWN" to 0x04FBE01FL, "LEFT" to 0x04FB10EFL, "RIGHT" to 0x04FB906FL, "OK" to 0x04FB50AFL,
-                "MENU" to 0x04FBD02FL, "EXIT" to 0x04FB30CFL, "VOL_UP" to 0x04FB906FL, "VOL_DOWN" to 0x04FB10EFL,
-                "CH_UP" to 0x04FB609FL, "CH_DOWN" to 0x04FBE01FL, "0" to 0x04FB00FFL, "1" to 0x04FB807FL,
-                "2" to 0x04FB40BFL, "3" to 0x04FBC03FL, "4" to 0x04FB20DFL, "5" to 0x04FBA05FL,
-                "6" to 0x04FB609FL, "7" to 0x04FBE01FL, "8" to 0x04FB10EFL, "9" to 0x04FB906FL,
-                "FAV" to 0x04FBF00FL, "TV_RADIO" to 0x04FB7887L
-            ),
+            // Set 3: كود Géant 2000 / Starsat 2000 (0x08F7)
             mapOf(
                 "POWER" to 0x08F702FDL, "MUTE" to 0x08F742BDL, "INFO" to 0x08F7E21DL,
                 "RED" to 0x08F76897L, "GREEN" to 0x08F79867L, "YELLOW" to 0x08F7B04FL, "BLUE" to 0x08F730CFL,
@@ -116,16 +104,6 @@ class IrController(private val context: Context) {
                 "2" to 0x08F718E7L, "3" to 0x08F77A85L, "4" to 0x08F710EFL, "5" to 0x08F738C7L,
                 "6" to 0x08F75AA5L, "7" to 0x08F742BDL, "8" to 0x08F74AB5L, "9" to 0x08F752ADL,
                 "FAV" to 0x08F700FFL, "TV_RADIO" to 0x08F7807FL
-            ),
-            mapOf(
-                "POWER" to 0x40BF48B7L, "MUTE" to 0x40BF08F7L, "INFO" to 0x40BFB04FL,
-                "RED" to 0x40BF8877L, "GREEN" to 0x40BFC837L, "YELLOW" to 0x40BF28D7L, "BLUE" to 0x40BFA857L,
-                "UP" to 0x40BF609FL, "DOWN" to 0x40BFE01FL, "LEFT" to 0x40BF10EFL, "RIGHT" to 0x40BF906FL, "OK" to 0x40BF50AFL,
-                "MENU" to 0x40BFD02FL, "EXIT" to 0x40BF30CFL, "VOL_UP" to 0x40BF906FL, "VOL_DOWN" to 0x40BF10EFL,
-                "CH_UP" to 0x40BF609FL, "CH_DOWN" to 0x40BFE01FL, "0" to 0x40BF00FFL, "1" to 0x40BF807FL,
-                "2" to 0x40BF40BFL, "3" to 0x40BFC03FL, "4" to 0x40BF20DFL, "5" to 0x40BFA05FL,
-                "6" to 0x40BF609FL, "7" to 0x40BFE01FL, "8" to 0x40BF10EFL, "9" to 0x40BF906FL,
-                "FAV" to 0x40BFF00FL, "TV_RADIO" to 0x40BF7887L
             )
         )
     }
