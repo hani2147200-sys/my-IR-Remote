@@ -8,6 +8,8 @@
 
     <application
         android:allowBackup="true"
+        android:icon="@drawable/image_5d41b54e"
+        
         android:label="TCL TV Remote"
         android:theme="@style/Theme.TCLRemote">
 
